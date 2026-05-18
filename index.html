@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPC Fishbone Detective Game</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* --- Header --- */
+        #game-header {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #game-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .fish-icon {
+            font-size: 1.2em;
+            margin-right: 15px;
+        }
+
+        #case-title {
+            font-size: 1.5em;
+            color: #555;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        /* --- Fishbone Panels --- */
+        #fishbone-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin: 40px auto;
+            max-width: 1200px;
+            width: 100%;
+            padding: 0 20px;
+        }
+
+        .panel {
+            flex: 1 1 calc(33.33% - 40px);
+            min-width: 250px;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            color: #fff;
+            padding: 15px;
+            font-size: 1.3em;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* Category Colors */
+        #panel-people .panel-header { background-color: #5d8aa8; }
+        #panel-machine .panel-header { background-color: #91a3b0; }
+        #panel-material .panel-header { background-color: #fcae1e; }
+        #panel-method .panel-header { background-color: #acbf60; }
+        #panel-environment .panel-header { background-color: #7db87d; }
+        #panel-measurement .panel-header { background-color: #6fb2a0; }
+
+        .drop-zone {
+            flex-grow: 1;
+            padding: 20px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            margin: 15px;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .drop-zone.over {
+            border-color: #333;
+            background-color: #f9f9f9;
+        }
+
+        /* --- Choice Pool --- */
+        #pool-container {
+            width: 90%;
+            max-width: 1000px;
+            background-color: #e6f2fa;
+            border: 2px solid #bcd;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #pool-header {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #456;
+            background-color: #cbdcea;
+            padding: 8px 20px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        #choices-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        /* --- Draggable Cards --- */
+        .cause-card {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            width: 130px;
+            text-align: center;
+            cursor: grab;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+            user-select: none; /* Prevent text selection */
+            -webkit-user-drag: element; /* Safari-specific */
+        }
+
+        .cause-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+        }
+
+        .cause-card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .cause-icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .cause-text {
+            font-size: 0.9em;
+            color: #333;
+            font-weight: 500;
+        }
+
+        /* Correct state style (from image) */
+        .panel .cause-card {
+            background-color: #8bc34a; /* A bright green */
+            color: white;
+            border: none;
+            width: 90%; /* Fit the slot */
+            margin: 0;
+            box-shadow: none;
+            cursor: default;
+        }
+        .panel .cause-text { color: white; }
+
+        /* --- Submit and Feedback --- */
+        #controls-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        #submit-btn {
+            background-color: #5d8aa8;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #4a6f87;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        #submit-btn:hover {
+            background-color: #4a6f87;
+        }
+
+        #submit-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #4a6f87;
+        }
+
+        #feedback-area {
+            font-size: 1.3em;
+            font-weight: 500;
+            color: #333;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .perfect-icon { color: #fcae1e; font-size: 1.2em; }
+
+        @media (max-width: 768px) {
+            .panel { flex: 1 1 calc(50% - 20px); }
+        }
+        @media (max-width: 480px) {
+            .panel { flex: 1 1 100%; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-header">
+        <div id="game-title-row">
+            <span class="fish-icon">🕵️‍♂️🐟</span>
+            Fishbone Detective Game
+        </div>
+        <div id="case-title">Case: Control Chart Anomaly - UCL Spike! 📈</div>
+    </div>
+
+    <div id="fishbone-container">
+        <div class="panel" id="panel-people" data-correct-cause="operator-fatigued">
+            <div class="panel-header">People</div>
+            <div class="drop-zone" id="zone-people"></div>
+        </div>
+
+        <div class="panel" id="panel-machine" data-correct-cause="tool-failure">
+            <div class="panel-header">Machine</div>
+            <div class="drop-zone" id="zone-machine"></div>
+        </div>
+
+        <div class="panel" id="panel-material" data-correct-cause="raw-material-purity">
+            <div class="panel-header">Material</div>
+            <div class="drop-zone" id="zone-material"></div>
+        </div>
+
+        <div class="panel" id="panel-method" data-correct-cause="process-settings-miscalculated">
+            <div class="panel-header">Method</div>
+            <div class="drop-zone" id="zone-method"></div>
+        </div>
+
+        <div class="panel" id="panel-environment" data-correct-cause="humidity-spike">
+            <div class="panel-header">Environment</div>
+            <div class="drop-zone" id="zone-environment"></div>
+        </div>
+
+        <div class="panel" id="panel-measurement" data-correct-cause="gage-out-of-date">
+            <div class="panel-header">Measurement</div>
+            <div class="drop-zone" id="zone-measurement"></div>
+        </div>
+    </div>
+
+    <div id="pool-container">
+        <div id="pool-header">Potential Causes - Drag and Drop!</div>
+        <div id="choices-grid">
+            <div class="cause-card" draggable="true" id="operator-fatigued">
+                <span class="cause-icon">😴</span>
+                <span class="cause-text">Operator fatigued</span>
+            </div>
+            <div class="cause-card" draggable="true" id="tool-failure">
+                <span class="cause-icon">⚙️</span>
+                <span class="cause-text">Tool Failure</span>
+            </div>
+            <div class="cause-card" draggable="true" id="raw-material-purity">
+                <span class="cause-icon">🧪</span>
+                <span class="cause-text">Raw material purity issue</span>
+            </div>
+            <div class="cause-card" draggable="true" id="gage-out-of-date">
+                <span class="cause-icon">📐</span>
+                <span class="cause-text">Gage calibration out of date</span>
+            </div>
+            <div class="cause-card" draggable="true" id="process-settings-miscalculated">
+                <span class="cause-icon">🧮</span>
+                <span class="cause-text">Process settings miscalculated</span>
+            </div>
+            <div class="cause-card" draggable="true" id="shift-change-error">
+                <span class="cause-icon">📋</span>
+                <span class="cause-text">Shift change error</span>
+            </div>
+            <div class="cause-card" draggable="true" id="humidity-spike">
+                <span class="cause-icon">🌡️</span>
+                <span class="cause-text">Cleanroom humidity spike</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls-container">
+        <button id="submit-btn">Submit Analysis</button>
+        <div id="feedback-area">
+            <span class="perfect-icon">💡</span>
+            <span id="feedback-text">Drag and drop causes to the panels and click Submit!</span>
+        </div>
+    </div>
+
+    <script>
+        const cards = document.querySelectorAll('.cause-card');
+        const dropZones = document.querySelectorAll('.drop-zone');
+        const poolGrid = document.getElementById('choices-grid');
+        const submitBtn = document.getElementById('submit-btn');
+        const feedbackText = document.getElementById('feedback-text');
+        const panels = document.querySelectorAll('.panel');
+
+        let draggedCard = null;
+
+        // --- Drag and Drop Handlers ---
+        cards.forEach(card => {
+            card.addEventListener('dragstart', (e) => {
+                draggedCard = card;
+                e.dataTransfer.setData('text/plain', card.id); // For potential other uses
+                card.classList.add('dragging');
+            });
+
+            card.addEventListener('dragend', () => {
+                draggedCard = null;
+                card.classList.remove('dragging');
+            });
+        });
+
+        dropZones.forEach(zone => {
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault(); // Necessary to allow dropping
+                zone.classList.add('over');
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('over');
+            });
+
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('over');
+
+                if (draggedCard) {
+                    // Check if the zone is empty or from the pool
+                    if (zone.children.length === 0 || draggedCard.parentElement === poolGrid) {
+                        // Prevent dropping a card back into the pool, only between zones
+                        if (zone.id === 'choices-grid') return;
+
+                        // Move the card. If it was already in a zone, it moves from there.
+                        // This handles both moving from pool and swapping zones.
+                        zone.appendChild(draggedCard);
+                        zone.classList.add('correct-filled'); // Visually indicate a drop
+                        
+                        // We reset its style when dropped into a panel to match image
+                        draggedCard.style.transform = '';
+                        draggedCard.style.boxShadow = '';
+                    } else {
+                        // Optional: Swapping cards logic could go here if zones are full.
+                        // For this simple example, we prevent dropping into a full zone.
+                        alert("This category is full. Drag the existing card out first.");
+                    }
+                }
+            });
+        });
+
+        // Add drop listener to the pool as well to return cards
+        poolGrid.addEventListener('dragover', (e) => { e.preventDefault(); });
+        poolGrid.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (draggedCard) {
+                poolGrid.appendChild(draggedCard);
+                // Clear any inline styles set when it was in a panel
+                draggedCard.style.cssText = ''; 
+            }
+        });
+
+        // --- Submit Analysis Logic ---
+        submitBtn.addEventListener('click', () => {
+            let allCorrect = true;
+            let filledCount = 0;
+
+            panels.forEach(panel => {
+                const zone = panel.querySelector('.drop-zone');
+                const correctCauseId = panel.dataset.correctCause;
+
+                // Check if the zone is filled
+                if (zone.children.length > 0) {
+                    filledCount++;
+                    const placedCard = zone.firstElementChild;
+                    
+                    if (placedCard.id === correctCauseId) {
+                        // Correct placement
+                        zone.classList.add('correct-filled');
+                    } else {
+                        // Incorrect placement
+                        zone.classList.remove('correct-filled');
+                        allCorrect = false;
+                    }
+                } else {
+                    // Zone is empty
+                    zone.classList.remove('correct-filled');
+                    allCorrect = false;
+                }
+            });
+
+            // Update feedback text
+            if (filledCount < panels.length) {
+                feedbackText.innerText = `Please analyze all categories. Current: ${filledCount}/${panels.length}`;
+                feedbackText.style.color = '#333';
+            } else if (allCorrect) {
+                feedbackText.innerText = 'Perfect Investigation! Root causes found!';
+                feedbackText.style.color = '#fcae1e';
+            } else {
+                feedbackText.innerText = 'Some analyses are incorrect. Re-evaluate the potential causes.';
+                feedbackText.style.color = '#d32f2f'; // Red color
+            }
+        });
+
+    </script>
+</body>
+</html>
